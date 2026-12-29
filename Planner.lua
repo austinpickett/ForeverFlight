@@ -2,10 +2,10 @@
 
 local ADDON, FF = ...
 
-local WIDTH = 360
+local WIDTH = 380
 local PADDING = 16
 local TAB_HEIGHT = 24
-local CONTENT_HEIGHT = 210
+local CONTENT_HEIGHT = 300
 local TABS_Y = 40
 
 local frame
@@ -73,11 +73,15 @@ local function fillPlanner()
     frame.to = makePicker("to", -110, "To")
 
     frame.estimate = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    frame.estimate:SetPoint("TOPLEFT", 0, -182)
+    frame.estimate:SetPoint("TOPLEFT", 0, -258)
+    frame.estimate:SetWidth(WIDTH - PADDING * 2)
+    frame.estimate:SetWordWrap(true)
+    frame.estimate:SetJustifyH("LEFT")
 
     frame.route = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
-    frame.route:SetPoint("TOPLEFT", 0, -200)
+    frame.route:SetPoint("TOPLEFT", 0, -190)
     frame.route:SetWidth(WIDTH - PADDING * 2)
+    frame.route:SetWordWrap(true)
     frame.route:SetJustifyH("LEFT")
 end
 
@@ -93,7 +97,15 @@ end
 
 local function buildRoutes()
     local content = contentFrames[3]
-    local text = content:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+    local scroll = CreateFrame("ScrollFrame", nil, content, "UIPanelScrollFrameTemplate")
+    scroll:SetPoint("TOPLEFT", 0, -14)
+    scroll:SetSize(WIDTH - PADDING * 2, CONTENT_HEIGHT - 20)
+
+    local child = CreateFrame("Frame", nil, scroll)
+    child:SetSize(WIDTH - PADDING * 2, 1)
+    scroll:SetScrollChild(child)
+
+    local text = child:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
     text:SetPoint("TOPLEFT", 0, -14)
     text:SetWidth(WIDTH - PADDING * 2)
     text:SetJustifyH("LEFT")
@@ -157,7 +169,7 @@ end
 
 local function build()
     frame = CreateFrame("Frame", "ForeverFlightPlanner", UIParent, "BackdropTemplate")
-    frame:SetSize(WIDTH, 340)
+    frame:SetSize(WIDTH, 470)
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
