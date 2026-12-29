@@ -158,7 +158,7 @@ end
 local function build()
     frame = CreateFrame("Frame", "ForeverFlightPlanner", UIParent, "BackdropTemplate")
     frame:SetSize(WIDTH, 340)
-    frame:SetPoint("CENTER", 0, 120)
+    frame:SetPoint("CENTER", UIParent, "CENTER", 0, 120)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
     frame:SetBackdrop({
@@ -194,12 +194,20 @@ function FF.TogglePlanner()
         frame:Hide()
         return
     end
-    selected.from = FF.currentMaster or selected.from
-    fillLog()
-    fillRoutes()
-    activateTab(lastTab)
-    refresh()
+
+    -- Show first, fill second: a failure while filling must never leave the
+    -- window invisible (LibDBIcon may wrap OnClick, which would hide errors).
     frame:Show()
+    selected.from = FF.currentMaster or selected.from
+    local ok, err = pcall(function()
+        fillLog()
+        fillRoutes()
+        activateTab(lastTab)
+        refresh()
+    end)
+    if not ok then
+        FF.msg("Planner opened but its contents failed: " .. tostring(err))
+    end
 end
 
 -- Tabs fill on first open, when the window exists.
