@@ -37,8 +37,24 @@ timeText:SetPoint("TOP", 0, -10)
 timeText:SetTextColor(1, 0.82, 0)
 
 local destText = makeText("GameFontNormal", 12, "")
-destText:SetPoint("TOP", timeText, "BOTTOM", 0, -5)
+destText:SetPoint("TOP", timeText, "BOTTOM", 0, -4)
 destText:SetTextColor(0.92, 0.92, 0.92)
+
+local barBg = frame:CreateTexture(nil, "BACKGROUND")
+barBg:SetPoint("BOTTOMLEFT", 10, 8)
+barBg:SetPoint("BOTTOMRIGHT", -10, 8)
+barBg:SetHeight(6)
+barBg:SetColorTexture(0.08, 0.08, 0.12, 0.9)
+barBg:Hide()
+
+local bar = CreateFrame("StatusBar", nil, frame)
+bar:SetPoint("TOPLEFT", barBg, "TOPLEFT", 0, 0)
+bar:SetPoint("BOTTOMRIGHT", barBg, "BOTTOMRIGHT", 0, 0)
+bar:SetStatusBarTexture([[Interface\TargetingFrame\UI-StatusBar]])
+bar:SetStatusBarColor(0.95, 0.72, 0.20, 0.95)
+bar:SetMinMaxValues(0, 1)
+bar:SetValue(0)
+bar:Hide()
 
 -- Position is saved in screen pixels so it survives scale changes.
 local function applyLayout()
@@ -63,11 +79,21 @@ frame:SetScript("OnDragStop", function(self)
     FF.DB.settings.y = self:GetTop() * scale
 end)
 
-local function setText(time, detail)
+local function setText(time, detail, progress)
     timeText:SetText(time)
     destText:SetText(detail)
     local width = math.max(timeText:GetStringWidth(), destText:GetStringWidth()) + 40
     frame:SetWidth(math.max(MIN_WIDTH, math.min(MAX_WIDTH, width)))
+    if progress ~= nil then
+        barBg:Show()
+        bar:Show()
+        bar:SetValue(math.max(0, math.min(1, progress)))
+        frame:SetHeight(76)
+    else
+        barBg:Hide()
+        bar:Hide()
+        frame:SetHeight(64)
+    end
 end
 
 local function refresh()
@@ -85,12 +111,13 @@ local function refresh()
         setText(FF.fmt(elapsed), flight.dest .. " - new route, timing...")
     elseif elapsed < flight.known then
         local remaining = flight.known - elapsed
-        setText(FF.fmt(remaining), flight.dest .. " - arrive " .. date("%H:%M", time() + remaining))
+        local pct = flight.known > 0 and (elapsed / flight.known) or 0
+        setText(FF.fmt(remaining), flight.dest .. " - arrive " .. date("%H:%M", time() + remaining), pct)
     elseif flight == preview then
         preview = nil
         frame:Hide()
     else
-        setText("0:00", flight.dest .. " - landing soon")
+        setText("0:00", flight.dest .. " - landing soon", 1)
     end
 end
 
@@ -133,6 +160,7 @@ end
 function FF.SetLocked(locked)
     FF.DB.settings.locked = locked
     FF.msg(locked and "Timer locked in place." or "Timer unlocked - drag it anywhere.")
+    if FF.RefreshWindow then FF.RefreshWindow() end
 end
 
 FF.commands["lock"] = function() FF.SetLocked(true) end
@@ -141,6 +169,7 @@ FF.commands["unlock"] = function() FF.SetLocked(false) end
 function FF.SetScale(scale)
     FF.DB.settings.scale = math.max(MIN_SCALE, math.min(MAX_SCALE, scale))
     applyLayout()
+    if FF.RefreshWindow then FF.RefreshWindow() end
 end
 
 FF.commands["scale"] = function(arg)
@@ -157,10 +186,12 @@ FF.commands["reset"] = function()
     s.x, s.y, s.scale = nil, nil, nil
     applyLayout()
     FF.msg("Timer moved back to its default spot and size.")
+    if FF.RefreshWindow then FF.RefreshWindow() end
 end
 
 FF.commands["sound"] = function()
     local s = FF.DB.settings
     s.sound = not s.sound
     FF.msg("Landing sound " .. (s.sound and "on." or "off."))
+    if FF.RefreshWindow then FF.RefreshWindow() end
 end

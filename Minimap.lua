@@ -42,8 +42,8 @@ local launcher = LibStub("LibDataBroker-1.1"):NewDataObject("ForeverFlight", {
     end,
     OnTooltipShow = function(tooltip)
         tooltip:SetText("ForeverFlight")
-        tooltip:AddLine("Click: planner, log and routes", 1, 1, 1)
-        tooltip:AddLine("Right-click: timer settings", 1, 1, 1)
+        tooltip:AddLine("Click: open planner, log, routes and settings", 1, 1, 1)
+        tooltip:AddLine("Right-click: quick timer settings", 1, 1, 1)
     end,
 })
 
@@ -53,9 +53,14 @@ FF.Register({
     end,
 })
 
-FF.commands["minimap"] = function()
+function FF.SetMinimapHidden(hidden)
     local db = FF.DB.minimap
-    db.hide = not db.hide
+    db.hide = hidden and true or false
     LDBIcon:Refresh("ForeverFlight", db)
     FF.msg(db.hide and "Minimap button hidden. /ffly minimap brings it back." or "Minimap button shown.")
+    if FF.RefreshWindow then FF.RefreshWindow() end
+end
+
+FF.commands["minimap"] = function()
+    FF.SetMinimapHidden(not FF.DB.minimap.hide)
 end

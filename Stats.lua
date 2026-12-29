@@ -18,6 +18,24 @@ local function mostFrequent(counts)
     return best, bestCount
 end
 
+-- Sorted top-N entries from a name -> count table.
+function FF.TopCounts(counts, limit)
+    local list = {}
+    for name, count in pairs(counts) do
+        list[#list + 1] = { name = name, count = count }
+    end
+    table.sort(list, function(a, b)
+        if a.count ~= b.count then return a.count > b.count end
+        return a.name < b.name
+    end)
+    if limit and #list > limit then
+        local trimmed = {}
+        for i = 1, limit do trimmed[i] = list[i] end
+        return trimmed
+    end
+    return list
+end
+
 FF.Register({
     onLanding = function(flight, elapsed)
         local dest = flight.dest

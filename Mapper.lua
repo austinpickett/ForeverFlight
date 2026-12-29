@@ -91,6 +91,21 @@ function FF.FindRoute(from, to)
     return path, seconds, untimed
 end
 
+-- Leg-by-leg breakdown for a path returned by FindRoute.
+function FF.RouteLegs(path)
+    local legs = {}
+    if not path then return legs end
+    for i = 1, #path - 1 do
+        local from, to = path[i], path[i + 1]
+        legs[i] = {
+            from = from,
+            to = to,
+            seconds = FF.DB.routes[FF.routeKey(from, to)],
+        }
+    end
+    return legs
+end
+
 -- Human-readable result, shared by the planner window and /ffly plan.
 function FF.DescribeRoute(from, to)
     if from == to then return "You're already there." end

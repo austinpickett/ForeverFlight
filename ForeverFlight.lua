@@ -119,6 +119,7 @@ end
 function FF.ClearData()
     FF.DB.routes, FF.DB.edges, FF.DB.stats = {}, {}, emptyStats()
     FF.msg("Cleared learned routes, network and stats.")
+    if FF.RefreshWindow then FF.RefreshWindow() end
 end
 
 StaticPopupDialogs["FOREVERFLIGHT_CLEAR"] = {
