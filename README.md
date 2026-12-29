@@ -8,36 +8,39 @@ One flight addon for **World of Warcraft: Forever** (`_forever_` client), consol
 - **Flight stats (bingo)** — records every landing: milestones, first visits,
   personal records, total time airborne, favorite hubs, and the occasional
   landing quip.
-- **Network mapper** — every taxi map you open reveals that master's direct
-  connections; every flight adds a measured time. `/ffly plan` routes across
-  the network you've personally discovered.
+- **Route planner** - every taxi map you open teaches the addon which flight
+  masters connect. Pick two and it shows the fastest trip it knows.
+
+Click the minimap button to open the window: a route planner, your flight log, and every timed route in three tabs. Right-click the button for timer settings (preview, lock, sound, size, reset) and clear all data.
 
 ## Install
 
 1. Copy the `ForeverFlight` folder into:
    `<WoW install>/_forever_/Interface/AddOns/`
    (you should end up with `.../AddOns/ForeverFlight/ForeverFlight.toc`)
-2. Remove the old `ForeverFlightTimer` folder if it is still installed
-   (this addon replaces it and imports your settings automatically).
-3. Restart the game and make sure **ForeverFlight** is checked in the
+2. Restart the game and make sure **ForeverFlight** is checked in the
    AddOns list on the character selection screen.
 
-## Commands (`/ffly`, legacy alias `/fft`)
+## Commands (`/ffly`, alias `/fft`)
+
+Everything here except `export`, `status` and `minimap` is also in the UI.
 
 | Command | What it does |
 |---|---|
-| `/ffly stats` | Flight records, milestones, network summary |
-| `/ffly masters` | Discovered flight masters and their connections |
-| `/ffly plan A B` | Best known route between two masters, with estimate |
-| `/ffly routes` | Every learned route and its time |
-| `/ffly export` | Print learned routes (`FFLY\|from\|to\|seconds`) for sharing |
+| `/ffly plan` | Open the route planner |
+| `/ffly plan A => B` | Print the fastest known route in chat |
+| `/ffly stats` | Flight records and milestones |
+| `/ffly masters` | Flight masters and their direct connections |
+| `/ffly routes` | Every timed route |
+| `/ffly export` | Print timed routes as `FFLY\|from\|to\|seconds` |
 | `/ffly test <sec>` | Preview the timer without flying |
-| `/ffly status` | Debug info |
-| `/ffly unlock` / `lock` | Allow / forbid dragging the timer |
+| `/ffly lock` / `unlock` | Forbid / allow dragging the timer |
 | `/ffly scale 1.2` | Resize the timer (0.5 - 3) |
-| `/ffly reset` | Move the timer back to the default spot |
-| `/ffly sound` | Landing ding on/off |
-| `/ffly clear` | Forget routes, network and stats |
+| `/ffly reset` | Default timer position and size |
+| `/ffly sound` | Landing sound on/off |
+| `/ffly minimap` | Show/hide the minimap button |
+| `/ffly status` | Debug info |
+| `/ffly clear` | Forget routes, network and stats (asks first) |
 
 ## How detection works on this client
 
@@ -46,15 +49,29 @@ One flight addon for **World of Warcraft: Forever** (`_forever_` client), consol
   taxi-map click (same pattern ForeverDungeonJournal uses).
 - If you log in or `/reload` mid-flight, the destination is unrecoverable, so
   the timer counts up only.
-- Routes are keyed `origin => destination`; the origin is derived from the
-  taxi map and only needs to be consistent, not canonical.
+- Routes are keyed `origin => destination` by flight master name. The origin is
+  the taxi map node marked `CURRENT`.
+- Connections come from the hops the taxi map reports for each reachable node
+  (`GetNumRoutes` / `TaxiGetNodeSlot`).
+- Flights ended early are not saved, since the time would be too short.
+
+## Code layout
+
+| File | Role |
+|---|---|
+| `ForeverFlight.lua` | Shared helpers, saved data, events, slash commands |
+| `Flight.lua` | Takeoff/landing detection and timing |
+| `Timer.lua` | On-screen timer |
+| `Stats.lua` | Flight log |
+| `Mapper.lua` | Connection learning and pathfinding |
+| `Planner.lua` | Route planner window |
+| `Minimap.lua` | Minimap button and menu |
+| `Libs/` | LibStub, CallbackHandler, LibDataBroker, LibDBIcon (each under its own license) |
 
 ## Data
 
 Everything lives in `WTF/Account/<account>/SavedVariables/ForeverFlight.lua`,
 written at logout/reload. It is human-readable, portable, and safe to back up.
-Settings and routes from the old *Forever Flight Timer* addon are imported
-automatically on first login.
 
 ## License
 
