@@ -1,11 +1,12 @@
 ## Interface: 16001
 ## Title: ForeverFlight
-## Notes: Flight timer, bingo-style stats and a learned flight network planner for WoW Forever. Type /ffly for options.
+## Notes: Flight timer, bingo-style stats and a learned flight network planner for WoW Forever. Left-click the minimap button to plan a route, or type /ffly.
 ## Author: austinpickett
-## Version: 2.0.0
-## IconTexture: Interface\Icons\Ability_Druid_FlightForm
+## Version: 2.1.0
+## IconTexture: Interface\AddOns\ForeverFlight\Assets\icon
 ## SavedVariables: ForeverFlightDB
 ForeverFlight.lua
 Timer.lua
 Stats.lua
 Mapper.lua
+Minimap.lua
