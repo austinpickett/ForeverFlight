@@ -252,7 +252,7 @@ refreshPlanner = function()
     end
 
     if untimed == 0 then
-        local eta = date("%H:%M", time() + seconds)
+        local eta = FF.fmtClock(time() + seconds)
         frame.estimate:SetText(estimateText .. "  |cff99e699(arrive at " .. eta .. ")|r")
         frame.estimate:SetTextColor(1, 0.82, 0)
     else
@@ -638,9 +638,12 @@ local function buildSettings()
             FF.commands["minimap"]()
         end
     end)
+    frame.chkClock12 = makeCheckbox(content, -126, "Use 12-hour clock (AM/PM)", function(checked)
+        FF.SetClock12(checked)
+    end)
 
     local scaleLabel = content:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
-    scaleLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -138)
+    scaleLabel:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -166)
     scaleLabel:SetText("Timer size")
 
     frame.scaleButtons = {}
@@ -649,7 +652,7 @@ local function buildSettings()
     for i, scale in ipairs(SCALES) do
         local b = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
         b:SetSize(btnW, 24)
-        b:SetPoint("TOPLEFT", content, "TOPLEFT", 14 + (i - 1) * (btnW + btnGap), -156)
+        b:SetPoint("TOPLEFT", content, "TOPLEFT", 14 + (i - 1) * (btnW + btnGap), -184)
         b:SetText(math.floor(scale * 100) .. "%")
         b:SetScript("OnClick", function()
             FF.SetScale(scale)
@@ -659,7 +662,7 @@ local function buildSettings()
 
     local previewBtn = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     previewBtn:SetSize(176, 26)
-    previewBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -196)
+    previewBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -222)
     previewBtn:SetText("Preview Timer (30s)")
     previewBtn:SetScript("OnClick", function() FF.commands["test"]() end)
 
@@ -669,14 +672,14 @@ local function buildSettings()
     resetBtn:SetText("Reset Position & Size")
     resetBtn:SetScript("OnClick", function() FF.commands["reset"]() end)
 
-    makeDivider(content, 14, -242, INNER - 28)
+    makeDivider(content, 14, -264, INNER - 28)
 
     local dataHeader = content:CreateFontString(nil, "OVERLAY", "GameFontNormal")
-    dataHeader:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -258)
+    dataHeader:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -278)
     dataHeader:SetText("Saved Data")
 
     local dataInfo = content:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    dataInfo:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -280)
+    dataInfo:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -298)
     dataInfo:SetWidth(INNER - 28)
     dataInfo:SetJustifyH("LEFT")
     dataInfo:SetWordWrap(true)
@@ -684,7 +687,7 @@ local function buildSettings()
 
     local clearBtn = CreateFrame("Button", nil, content, "UIPanelButtonTemplate")
     clearBtn:SetSize(160, 26)
-    clearBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -314)
+    clearBtn:SetPoint("TOPLEFT", content, "TOPLEFT", 14, -330)
     clearBtn:SetText("Clear All Data...")
     clearBtn:SetScript("OnClick", function() FF.commands["clear"]() end)
 end
@@ -695,6 +698,7 @@ refreshSettings = function()
     frame.chkLock:SetChecked(s.locked and true or false)
     frame.chkSound:SetChecked(s.sound and true or false)
     frame.chkMinimap:SetChecked(not FF.DB.minimap.hide)
+    frame.chkClock12:SetChecked(s.clock12 and true or false)
 
     local currentScale = s.scale or 1
     for _, item in ipairs(frame.scaleButtons) do

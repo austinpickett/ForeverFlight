@@ -31,6 +31,28 @@ function FF.fmt(seconds)
     return string.format("%d:%02d", math.floor(seconds / 60), seconds % 60)
 end
 
+function FF.fmtClock(timestamp)
+    if FF.DB and FF.DB.settings and FF.DB.settings.clock12 then
+        local h = tonumber(date("%H", timestamp)) or 0
+        local m = date("%M", timestamp)
+        local suffix = h >= 12 and "PM" or "AM"
+        h = h % 12
+        if h == 0 then h = 12 end
+        return string.format("%d:%s %s", h, m, suffix)
+    end
+    return date("%H:%M", timestamp)
+end
+
+function FF.SetClock12(enabled)
+    FF.DB.settings.clock12 = enabled and true or false
+    FF.msg("Arrival clock set to " .. (FF.DB.settings.clock12 and "12-hour (AM/PM)." or "24-hour."))
+    if FF.RefreshWindow then FF.RefreshWindow() end
+end
+
+FF.commands["clock"] = function()
+    FF.SetClock12(not FF.DB.settings.clock12)
+end
+
 function FF.routeKey(from, to)
     return from .. " => " .. to
 end
@@ -163,6 +185,6 @@ SlashCmdList["FOREVERFLIGHT"] = function(input)
     if fn then
         fn(arg)
     else
-        FF.msg("Use the minimap button, or |cffffd100/ffly|r with: plan, stats, routes, masters, export, test, status, lock, unlock, scale, reset, sound, minimap, clear.")
+        FF.msg("Use the minimap button, or |cffffd100/ffly|r with: plan, stats, routes, masters, export, test, status, lock, unlock, scale, reset, sound, clock, minimap, clear.")
     end
 end

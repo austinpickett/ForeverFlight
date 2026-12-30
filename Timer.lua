@@ -112,7 +112,7 @@ local function refresh()
     elseif elapsed < flight.known then
         local remaining = flight.known - elapsed
         local pct = flight.known > 0 and (elapsed / flight.known) or 0
-        setText(FF.fmt(remaining), flight.dest .. " - arrive " .. date("%H:%M", time() + remaining), pct)
+        setText(FF.fmt(remaining), flight.dest .. " - arrive " .. FF.fmtClock(time() + remaining), pct)
     elseif flight == preview then
         preview = nil
         frame:Hide()

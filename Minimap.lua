@@ -20,6 +20,9 @@ local function openMenu(owner)
         root:CreateCheckbox("Landing sound",
             function() return settings.sound end,
             function() FF.commands["sound"]() end)
+        root:CreateCheckbox("12-hour clock (AM/PM)",
+            function() return settings.clock12 and true or false end,
+            function() FF.SetClock12(not settings.clock12) end)
         local size = root:CreateButton("Size")
         for _, scale in ipairs({ 0.75, 1, 1.25, 1.5, 2 }) do
             size:CreateRadio(scale * 100 .. "%",
