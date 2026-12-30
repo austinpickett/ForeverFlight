@@ -3,6 +3,7 @@
 ## Notes: Learns flight times, counts down to landing, and plans routes across the flight network. Click the minimap button to start.
 ## Author: austinpickett
 ## Version: 2.2.0
+## X-Curse-Project-ID: 1910564
 ## IconTexture: Interface\AddOns\ForeverFlight\Assets\icon
 ## SavedVariables: ForeverFlightDB
 
