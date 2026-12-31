@@ -6,10 +6,11 @@ local WIDTH = 440
 local HEIGHT = 480
 local PADDING = 16
 local INNER = WIDTH - PADDING * 2
-local TAB_HEIGHT = 24
-local TAB_GAP = 6
-local TABS_Y = 44
-local INSET_TOP = TABS_Y + TAB_HEIGHT + 8
+local TAB_HEIGHT = 26
+local TAB_GAP = -4 -- overlap the rounded ends so the row reads as one strip
+local TABS_Y = 56
+local TAB_SEAT = 6 -- sit the row on the content frame's top border
+local INSET_TOP = TABS_Y + TAB_HEIGHT - TAB_SEAT
 local SCROLLBAR_SPACE = 26
 
 local TABS = { "Planner", "Flight Log", "Routes", "Settings" }
@@ -35,16 +36,18 @@ local function setButtonTextColor(button, r, g, b)
     end
 end
 
+-- Opaque rock, same fill as the character and quest panels. The old dialog
+-- backdrop draws see-through on this client, so the world shows through it.
 local function makeInset(parent)
     local box = CreateFrame("Frame", nil, parent, "BackdropTemplate")
     box:SetBackdrop({
-        bgFile = [[Interface\Tooltips\UI-Tooltip-Background]],
+        bgFile = [[Interface\FrameGeneral\UI-Background-Rock]],
         edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]],
         tile = true, tileSize = 16, edgeSize = 12,
         insets = { left = 3, right = 3, top = 3, bottom = 3 },
     })
-    box:SetBackdropColor(0.04, 0.04, 0.07, 0.72)
-    box:SetBackdropBorderColor(0.45, 0.40, 0.25, 0.85)
+    box:SetBackdropColor(0.22, 0.20, 0.18, 1)
+    box:SetBackdropBorderColor(0.72, 0.60, 0.32, 1)
     return box
 end
 
@@ -76,31 +79,82 @@ activateTab = function(index)
     for i = 1, #TABS do
         local active = (i == index)
         contentFrames[i]:SetShown(active)
-        tabButtons[i]:SetAlpha(active and 1 or 0.78)
-        tabButtons[i].activeBar:SetShown(active)
-        if active then
-            setButtonTextColor(tabButtons[i], 1, 1, 1)
-        else
-            setButtonTextColor(tabButtons[i], 1, 0.82, 0)
+        local tab = tabButtons[i]
+        if tab.baseLevel then
+            tab:SetFrameLevel(tab.baseLevel + (active and 3 or 0))
+        end
+        if tab.on then tab.on:SetShown(active) end
+        if tab.off then tab.off:SetShown(not active) end
+        if tab.label then
+            if active then
+                tab.label:SetTextColor(1, 1, 1)
+            else
+                tab.label:SetTextColor(1, 0.82, 0)
+            end
         end
     end
 end
 
+local function sliceTab(parent, layer, sub, atlas, r, g, b)
+    local info = C_Texture and C_Texture.GetAtlasInfo and C_Texture.GetAtlasInfo(atlas)
+    local file = info and (info.file or info.filename)
+    local parts = {}
+    local function shown(on)
+        for _, tex in ipairs(parts) do tex:SetShown(on) end
+    end
+    if not file or not info.width or info.width < 8 then
+        local tex = parent:CreateTexture(nil, layer, nil, sub)
+        tex:SetAllPoints()
+        tex:SetColorTexture(r, g, b, 1)
+        parts[1] = tex
+    else
+        -- Keep the rounded ends their own shape and stretch only the middle,
+        -- so the tab fills the button instead of leaving a gap of empty atlas.
+        local cap = math.min(24, math.floor(info.width / 3))
+        local left = parent:CreateTexture(nil, layer, nil, sub)
+        local mid = parent:CreateTexture(nil, layer, nil, sub)
+        local right = parent:CreateTexture(nil, layer, nil, sub)
+        left:SetPoint("TOPLEFT")
+        left:SetPoint("BOTTOMLEFT")
+        left:SetWidth(cap)
+        right:SetPoint("TOPRIGHT")
+        right:SetPoint("BOTTOMRIGHT")
+        right:SetWidth(cap)
+        mid:SetPoint("TOPLEFT", left, "TOPRIGHT")
+        mid:SetPoint("BOTTOMRIGHT", right, "BOTTOMLEFT")
+        local w = info.width
+        local L, R = info.leftTexCoord, info.rightTexCoord
+        local T, B = info.topTexCoord, info.bottomTexCoord
+        local function paint(tex, x0, x1)
+            tex:SetTexture(file, nil, nil, "TRILINEAR")
+            tex:SetTexCoord(L + (R - L) * x0 / w, L + (R - L) * x1 / w, T, B)
+        end
+        paint(left, 0, cap)
+        paint(mid, cap, w - cap)
+        paint(right, w - cap, w)
+        parts = { left, mid, right }
+    end
+    return {
+        SetShown = function(_, on) shown(on and true or false) end,
+    }
+end
+
 local function makeTab(index, inset)
     local tabWidth = math.floor((INNER - TAB_GAP * (#TABS - 1)) / #TABS)
-    local button = CreateFrame("Button", "ForeverFlightTab" .. index, frame, "UIPanelButtonTemplate")
+    local button = CreateFrame("Button", "ForeverFlightTab" .. index, frame)
     button:SetSize(tabWidth, TAB_HEIGHT)
     button:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + (index - 1) * (tabWidth + TAB_GAP), -TABS_Y)
-    button:SetText(TABS[index])
     button:SetScript("OnClick", function() activateTab(index) end)
 
-    local activeBar = button:CreateTexture(nil, "OVERLAY")
-    activeBar:SetPoint("BOTTOMLEFT", button, "BOTTOMLEFT", 3, 1)
-    activeBar:SetPoint("BOTTOMRIGHT", button, "BOTTOMRIGHT", -3, 1)
-    activeBar:SetHeight(2)
-    activeBar:SetColorTexture(1, 0.82, 0, 0.95)
-    activeBar:Hide()
-    button.activeBar = activeBar
+    button.off = sliceTab(button, "BACKGROUND", 0, "common-internaltab", 0.10, 0.08, 0.06)
+    button.on = sliceTab(button, "BACKGROUND", 1, "common-internaltab-selected", 0.45, 0.36, 0.12)
+    sliceTab(button, "HIGHLIGHT", 0, "common-internaltab-hover", 1, 1, 1)
+    button.on:SetShown(false)
+
+    local label = button:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+    label:SetPoint("CENTER", 0, 1)
+    label:SetText(TABS[index])
+    button.label = label
 
     tabButtons[index] = button
 
@@ -117,28 +171,51 @@ local function makePicker(parent, field, y, label, buttonWidth)
     text:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y)
     text:SetText(label)
 
-    local button = CreateFrame("Button", nil, parent, "UIPanelButtonTemplate")
-    button:SetSize(buttonWidth, 24)
-    button:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 16)
-    button:SetScript("OnClick", function()
-        MenuUtil.CreateContextMenu(button, function(_, root)
-            root:SetScrollMode(300)
-            local masters = FF.KnownMasters()
-            if #masters == 0 then
-                root:CreateTitle("No flight masters discovered yet")
-                return
-            end
-            for _, name in ipairs(masters) do
-                root:CreateRadio(name,
-                    function() return selected[field] == name end,
-                    function()
-                        selected[field] = name
-                        refreshPlanner()
-                    end)
-            end
+    local function fillMenu(_, root)
+        root:SetScrollMode(300)
+        local masters = FF.KnownMasters()
+        if #masters == 0 then
+            root:CreateTitle("No flight masters discovered yet")
+            return
+        end
+        for _, name in ipairs(masters) do
+            root:CreateRadio(name,
+                function() return selected[field] == name end,
+                function()
+                    selected[field] = name
+                    refreshPlanner()
+                end)
+        end
+    end
+
+    local dropdown
+    local ok, created = pcall(CreateFrame, "DropdownButton", nil, parent, "WowStyle1DropdownTemplate")
+    if ok and created and created.SetupMenu then
+        dropdown = created
+        dropdown:SetupMenu(fillMenu)
+    else
+        dropdown = CreateFrame("Button", nil, parent, "BackdropTemplate")
+        dropdown:SetBackdrop({
+            bgFile = [[Interface\FrameGeneral\UI-Background-Rock]],
+            edgeFile = [[Interface\Tooltips\UI-Tooltip-Border]],
+            tile = true, tileSize = 16, edgeSize = 12,
+            insets = { left = 3, right = 3, top = 3, bottom = 3 },
+        })
+        dropdown:SetBackdropColor(0.16, 0.14, 0.12, 1)
+        dropdown:SetBackdropBorderColor(0.72, 0.60, 0.32, 1)
+        local fs = dropdown:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        fs:SetPoint("LEFT", 10, 0)
+        fs:SetPoint("RIGHT", -10, 0)
+        fs:SetJustifyH("LEFT")
+        dropdown.label = fs
+        dropdown:SetScript("OnClick", function()
+            MenuUtil.CreateContextMenu(dropdown, fillMenu)
         end)
-    end)
-    return button
+    end
+
+    dropdown:SetSize(buttonWidth, 26)
+    dropdown:SetPoint("TOPLEFT", parent, "TOPLEFT", 12, y - 16)
+    return dropdown
 end
 
 local function buildPlanner()
@@ -215,8 +292,17 @@ end
 
 refreshPlanner = function()
     if not frame then return end
-    frame.from:SetText(selected.from or "Choose departure...")
-    frame.to:SetText(selected.to or "Choose destination...")
+    local function showPicker(picker, value)
+        if picker.OverrideText then
+            picker:OverrideText(value)
+        elseif picker.label then
+            picker.label:SetText(value)
+        else
+            picker:SetText(value)
+        end
+    end
+    showPicker(frame.from, selected.from or "Choose departure...")
+    showPicker(frame.to, selected.to or "Choose destination...")
 
     for _, row in ipairs(frame.legRows) do row:Hide() end
 
@@ -727,12 +813,6 @@ local function build()
     frame:SetPoint("CENTER", UIParent, "CENTER", 0, 80)
     frame:SetFrameStrata("DIALOG")
     frame:SetClampedToScreen(true)
-    frame:SetBackdrop({
-        bgFile = [[Interface\DialogFrame\UI-DialogBox-Background]],
-        edgeFile = [[Interface\DialogFrame\UI-DialogBox-Border]],
-        tile = true, tileSize = 32, edgeSize = 32,
-        insets = { left = 11, right = 12, top = 12, bottom = 11 },
-    })
     frame:EnableMouse(true)
     frame:SetMovable(true)
     frame:RegisterForDrag("LeftButton")
@@ -741,17 +821,54 @@ local function build()
     frame:Hide()
     tinsert(UISpecialFrames, "ForeverFlightPlanner")
 
-    local icon = frame:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(20, 20)
-    icon:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING + 2, -16)
-    icon:SetTexture([[Interface\AddOns\ForeverFlight\Assets\icon]])
+    local solid = frame:CreateTexture(nil, "BACKGROUND", nil, -8)
+    solid:SetPoint("TOPLEFT", frame, "TOPLEFT", 2, -2)
+    solid:SetPoint("BOTTOMRIGHT", frame, "BOTTOMRIGHT", -2, 2)
+    solid:SetColorTexture(0.05, 0.04, 0.03, 1)
+    local rock = frame:CreateTexture(nil, "BACKGROUND", nil, -7)
+    rock:SetTexture([[Interface\FrameGeneral\UI-Background-Rock]], "REPEAT", "REPEAT")
+    pcall(rock.SetHorizTile, rock, true)
+    pcall(rock.SetVertTile, rock, true)
+    rock:SetAllPoints(solid)
+    local wash = frame:CreateTexture(nil, "BACKGROUND", nil, -6)
+    wash:SetAllPoints(rock)
+    wash:SetColorTexture(0, 0, 0, 0.28)
 
-    local title = frame:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    title:SetPoint("LEFT", icon, "RIGHT", 8, 0)
+    local border = CreateFrame("Frame", nil, frame)
+    border:SetAllPoints()
+    border:SetFrameLevel(frame:GetFrameLevel() + 6)
+    local metal = NineSliceUtil and NineSliceUtil.ApplyLayoutByName
+        and pcall(NineSliceUtil.ApplyLayoutByName, border, "PortraitFrameTemplate")
+    if metal and border.Center then border.Center:Hide() end
+    if not metal then
+        frame:SetBackdrop({
+            bgFile = [[Interface\FrameGeneral\UI-Background-Rock]],
+            edgeFile = [[Interface\DialogFrame\UI-DialogBox-Border]],
+            tile = true, tileSize = 32, edgeSize = 32,
+            insets = { left = 11, right = 12, top = 12, bottom = 11 },
+        })
+        frame:SetBackdropColor(0.35, 0.32, 0.28, 1)
+    end
+
+    local portrait = border:CreateTexture(nil, "BORDER")
+    portrait:SetSize(58, 58)
+    portrait:SetPoint("TOPLEFT", frame, "TOPLEFT", -3, 7)
+    portrait:SetTexture([[Interface\AddOns\ForeverFlight\Assets\icon]])
+    pcall(function()
+        if not border.CreateMaskTexture then return end
+        local mask = border:CreateMaskTexture()
+        mask:SetTexture([[Interface\CharacterFrame\TempPortraitAlphaMask]], "CLAMPTOBLACKADDITIVE", "CLAMPTOBLACKADDITIVE")
+        mask:SetAllPoints(portrait)
+        portrait:AddMaskTexture(mask)
+    end)
+
+    local title = border:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+    title:SetPoint("TOP", frame, "TOP", 0, -6)
     title:SetText("ForeverFlight")
 
     local close = CreateFrame("Button", nil, frame, "UIPanelCloseButton")
-    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", -6, -6)
+    close:SetPoint("TOPRIGHT", frame, "TOPRIGHT", 2, 2)
+    close:SetFrameLevel(border:GetFrameLevel() + 2)
 
     local inset = makeInset(frame)
     inset:SetPoint("TOPLEFT", frame, "TOPLEFT", PADDING, -INSET_TOP)
@@ -759,6 +876,11 @@ local function build()
     frame.inset = inset
 
     for index = 1, #TABS do makeTab(index, inset) end
+    local tabLevel = border:GetFrameLevel() + 2
+    for index = 1, #TABS do
+        tabButtons[index].baseLevel = tabLevel
+        tabButtons[index]:SetFrameLevel(tabLevel)
+    end
     buildPlanner()
     buildLog()
     buildRoutes()

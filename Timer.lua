@@ -79,6 +79,26 @@ frame:SetScript("OnDragStop", function(self)
     FF.DB.settings.y = self:GetTop() * scale
 end)
 
+-- Right-click opens the same timer settings menu as the minimap button.
+frame:SetScript("OnMouseUp", function(self, button)
+    if button == "RightButton" and FF.OpenMenu then
+        FF.OpenMenu(self)
+    end
+end)
+
+frame:SetScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_BOTTOM")
+    GameTooltip:SetText("ForeverFlight")
+    if not (FF.DB and FF.DB.settings and FF.DB.settings.locked) then
+        GameTooltip:AddLine("Drag to move", 1, 1, 1)
+    end
+    GameTooltip:AddLine("Right-click: timer settings", 1, 1, 1)
+    GameTooltip:Show()
+end)
+frame:SetScript("OnLeave", function()
+    GameTooltip:Hide()
+end)
+
 local function setText(time, detail, progress)
     timeText:SetText(time)
     destText:SetText(detail)
