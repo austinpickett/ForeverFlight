@@ -5,7 +5,7 @@ local ADDON, FF = ...
 
 local LDBIcon = LibStub("LibDBIcon-1.0")
 
-local function openMenu(owner)
+function FF.OpenMenu(owner)
     local settings = FF.DB.settings
     MenuUtil.CreateContextMenu(owner, function(_, root)
         root:CreateTitle("ForeverFlight")
@@ -41,7 +41,7 @@ local launcher = LibStub("LibDataBroker-1.1"):NewDataObject("ForeverFlight", {
     label = "ForeverFlight",
     icon = [[Interface\AddOns\ForeverFlight\Assets\icon]],
     OnClick = function(self, button)
-        if button == "RightButton" then openMenu(self) else FF.TogglePlanner() end
+        if button == "RightButton" then FF.OpenMenu(self) else FF.TogglePlanner() end
     end,
     OnTooltipShow = function(tooltip)
         tooltip:SetText("ForeverFlight")

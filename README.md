@@ -11,7 +11,7 @@ One flight addon for **World of Warcraft: Forever** (`_forever_` client), consol
 - **Route planner** - every taxi map you open teaches the addon which flight
   masters connect. Pick two and it shows the fastest trip it knows.
 
-Click the minimap button to open the 4-tab window: **Planner** (with leg-by-leg times and Swap), **Flight Log** (summary cards, personal record, top destinations and launch points), **Routes** (searchable, sortable, click any route to plan it), and **Settings** (timer preview, lock, sound, size, minimap button, reset, clear data). Right-click the minimap button for quick timer settings.
+Click the minimap button to open the 4-tab window: **Planner** (with leg-by-leg times and Swap), **Flight Log** (summary cards, personal record, top destinations and launch points), **Routes** (searchable, sortable, click any route to plan it), and **Settings** (timer preview, lock, sound, size, minimap button, reset, clear data). Right-click the timer, or the minimap button, for quick timer settings.
 
 ## Install
 
